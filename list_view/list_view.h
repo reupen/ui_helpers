@@ -271,7 +271,13 @@ public:
 
     int calculate_header_height();
     void set_columns(std::vector<Column> columns);
-    void set_column_widths(std::vector<int> widths);
+
+    struct WidthAndWeight {
+        int width{};
+        int weight{};
+    };
+    void set_column_widths_and_weights(std::vector<WidthAndWeight> new_values);
+
     void set_group_count(size_t count, bool b_update_columns = true);
 
     [[nodiscard]] size_t get_group_count() const { return m_group_count; }

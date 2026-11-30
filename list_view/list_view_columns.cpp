@@ -46,21 +46,22 @@ void ListView::set_columns(std::vector<Column> columns)
     }
 }
 
-void ListView::set_column_widths(std::vector<int> widths)
+void ListView::set_column_widths_and_weights(std::vector<WidthAndWeight> new_values)
 {
-    assert(m_columns.size() == widths.size());
-    for (size_t i{}; i < m_columns.size(); ++i)
-        m_columns[i].m_size = widths[i];
+    assert(m_columns.size() == new_values.size());
+
+    for (auto&& [column, new_value] : std::views::zip(m_columns, new_values)) {
+        column.m_size = new_value.width;
+        column.m_autosize_weight = new_value.weight;
+    }
 
     update_column_sizes();
 
-    if (m_wnd_header)
+    if (m_wnd_header) {
         SendMessage(m_wnd_header, WM_SETREDRAW, FALSE, NULL);
-
-    update_header();
-
-    if (m_wnd_header)
+        update_header();
         SendMessage(m_wnd_header, WM_SETREDRAW, TRUE, NULL);
+    }
 
     invalidate_all();
     on_size();
