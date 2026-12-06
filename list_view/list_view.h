@@ -271,6 +271,8 @@ public:
 
     int calculate_header_height();
     void set_columns(std::vector<Column> columns);
+    void set_column_title(size_t index, std::string_view title);
+    void set_column_alignment(size_t index, alignment new_alignment);
 
     struct WidthAndWeight {
         int width{};
@@ -425,6 +427,7 @@ public:
     void invalidate_items(size_t index, size_t count) const;
 
     void invalidate_items(const pfc::bit_array& mask);
+    void invalidate_column(size_t index) const;
 
     RECT get_item_group_info_area_render_rect(
         size_t index, const std::optional<RECT>& items_rect = {}, std::optional<int> scroll_position = {});
@@ -1038,6 +1041,7 @@ private:
     void set_header_window_theme() const;
     void build_header();
     void update_header();
+    void update_header_item(size_t index);
 
     void create_tooltip();
     void destroy_tooltip();

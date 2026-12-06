@@ -46,6 +46,31 @@ void ListView::set_columns(std::vector<Column> columns)
     }
 }
 
+void ListView::set_column_title(size_t index, std::string_view title)
+{
+    assert(index < get_column_count());
+
+    if (index >= get_column_count())
+        return;
+
+    m_columns[index].m_title.set_string(title.data(), title.size());
+
+    update_header_item(index);
+}
+
+void ListView::set_column_alignment(size_t index, alignment new_alignment)
+{
+    assert(index < get_column_count());
+
+    if (index >= get_column_count())
+        return;
+
+    m_columns[index].m_alignment = new_alignment;
+
+    update_header_item(index);
+    invalidate_column(index);
+}
+
 void ListView::set_column_widths_and_weights(std::vector<WidthAndWeight> new_values)
 {
     assert(m_columns.size() == new_values.size());
