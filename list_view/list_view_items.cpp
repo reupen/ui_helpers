@@ -10,10 +10,14 @@ const char* ListView::get_item_text(size_t index, size_t column)
 {
     if (index >= m_items.size())
         return "";
-    if (m_items[index]->m_subitems.size() != get_column_count())
+
+    if (m_items[index]->m_subitems.size() != get_column_count()
+        || (m_is_item_stale_callback && m_is_item_stale_callback(index)))
         update_item_data(index);
+
     if (column >= m_items[index]->m_subitems.size())
         return "";
+
     return m_items[index]->m_subitems[column];
 }
 

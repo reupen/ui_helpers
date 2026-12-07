@@ -487,8 +487,12 @@ void ListView::invalidate_all(bool b_children, bool non_client)
 
 void ListView::update_items(size_t index, size_t count, bool invalidate)
 {
-    for (size_t i{}; i < count; ++i)
+    for (size_t i{}; i < count; ++i) {
         m_items[i + index]->m_subitems.resize(0);
+
+        if (m_item_invalidated_callback)
+            m_item_invalidated_callback(i + index);
+    }
 
     if (invalidate)
         invalidate_items(index, count);
