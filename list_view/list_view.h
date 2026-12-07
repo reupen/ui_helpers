@@ -283,6 +283,7 @@ public:
     void set_group_count(size_t count, bool b_update_columns = true);
 
     [[nodiscard]] size_t get_group_count() const { return m_group_count; }
+    [[nodiscard]] size_t get_visible_group_count() const { return m_visible_group_count; }
 
     int get_columns_width();
     int get_columns_display_width();
