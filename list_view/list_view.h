@@ -22,6 +22,8 @@ enum notification_source_t {
 
 using OnSelectionChangedCallback = std::function<void(
     const pfc::bit_array& p_affected, const pfc::bit_array& p_status, notification_source_t p_notification_source)>;
+using ItemInvalidatedCallback = std::function<void(size_t index)>;
+using IsItemStaleCallback = std::function<bool(size_t index)>;
 
 } // namespace lv
 
@@ -271,6 +273,8 @@ public:
 
     int calculate_header_height();
     void set_columns(std::vector<Column> columns);
+    void set_column_title(size_t index, std::string_view title);
+    void set_column_alignment(size_t index, alignment new_alignment);
 
     struct WidthAndWeight {
         int width{};
@@ -281,6 +285,7 @@ public:
     void set_group_count(size_t count, bool b_update_columns = true);
 
     [[nodiscard]] size_t get_group_count() const { return m_group_count; }
+    [[nodiscard]] size_t get_visible_group_count() const { return m_visible_group_count; }
 
     int get_columns_width();
     int get_columns_display_width();
@@ -425,6 +430,7 @@ public:
     void invalidate_items(size_t index, size_t count) const;
 
     void invalidate_items(const pfc::bit_array& mask);
+    void invalidate_column(size_t index) const;
 
     RECT get_item_group_info_area_render_rect(
         size_t index, const std::optional<RECT>& items_rect = {}, std::optional<int> scroll_position = {});
@@ -432,6 +438,10 @@ public:
 
     void update_items(size_t index, size_t count, bool invalidate = true);
     void update_all_items();
+    void set_item_invalidated_callback(lv::ItemInvalidatedCallback callback)
+    {
+        m_item_invalidated_callback = std::move(callback);
+    }
 
     // Current implementation clears sub-items.
     void reorder_items_partial(size_t base, const size_t* order, size_t count, bool update_focus_item = true);
@@ -611,6 +621,10 @@ public:
     [[nodiscard]] std::optional<size_t> get_sort_column() const { return m_sort_column_index; }
     [[nodiscard]] bool get_sort_direction() const { return m_sort_direction; }
 
+    void set_is_item_stale_callback(lv::IsItemStaleCallback callback)
+    {
+        m_is_item_stale_callback = std::move(callback);
+    }
     void update_item_data(size_t index)
     {
         notify_update_item_data(index);
@@ -1038,6 +1052,7 @@ private:
     void set_header_window_theme() const;
     void build_header();
     void update_header();
+    void update_header_item(size_t index);
 
     void create_tooltip();
     void destroy_tooltip();
@@ -1163,7 +1178,9 @@ private:
     EdgeStyle m_edge_style{edge_grey};
     bool m_sizing{false};
 
+    lv::ItemInvalidatedCallback m_item_invalidated_callback;
     lv::OnSelectionChangedCallback m_selection_changed_callback;
+    lv::IsItemStaleCallback m_is_item_stale_callback;
     SelectionMode m_selection_mode{SelectionMode::Multiple};
     bool m_alternate_selection{false};
     bool m_allow_header_rearrange{false};

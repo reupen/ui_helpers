@@ -487,8 +487,12 @@ void ListView::invalidate_all(bool b_children, bool non_client)
 
 void ListView::update_items(size_t index, size_t count, bool invalidate)
 {
-    for (size_t i{}; i < count; ++i)
+    for (size_t i{}; i < count; ++i) {
         m_items[i + index]->m_subitems.resize(0);
+
+        if (m_item_invalidated_callback)
+            m_item_invalidated_callback(i + index);
+    }
 
     if (invalidate)
         invalidate_items(index, count);
@@ -553,6 +557,31 @@ void ListView::invalidate_items(const pfc::bit_array& mask)
         if (i > start) {
             invalidate_items(start, i - start);
         }
+    }
+}
+
+void ListView::invalidate_column(size_t index) const
+{
+    assert(index < m_columns.size());
+
+    if (index >= m_columns.size())
+        return;
+
+    const auto column_left = std::accumulate(m_columns.begin(), m_columns.begin() + index, 0,
+                                 [](auto&& value, auto&& column) { return value + column.m_display_size; })
+        + get_total_indentation() - m_horizontal_scroll_position;
+
+    const auto column_right = column_left + m_columns[index].m_display_size;
+
+    const auto items_rect = get_items_rect();
+    RECT invalidate_rect = {column_left, items_rect.top, column_right, items_rect.bottom};
+    RedrawWindow(get_wnd(), &invalidate_rect, nullptr, RDW_INVALIDATE);
+
+    if (m_wnd_header) {
+        const auto header_column_index = m_have_indent_column ? index + 1 : index;
+        RECT header_item_rect{};
+        Header_GetItemRect(m_wnd_header, header_column_index, &header_item_rect);
+        RedrawWindow(m_wnd_header, &header_item_rect, nullptr, RDW_INVALIDATE);
     }
 }
 

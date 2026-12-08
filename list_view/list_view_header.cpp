@@ -353,4 +353,43 @@ void ListView::update_header()
     }
 }
 
+void ListView::update_header_item(size_t index)
+{
+    if (!m_wnd_header)
+        return;
+
+    assert(index < get_column_count());
+
+    if (index >= get_column_count())
+        return;
+
+    const auto& column = m_columns[index];
+    const auto header_item_index = index + (m_have_indent_column ? 1 : 0);
+
+    HDITEM hdi{};
+    hdi.mask = HDI_FORMAT;
+    Header_GetItem(m_wnd_header, header_item_index, &hdi);
+
+    hdi.fmt &= ~(HDF_LEFT | HDF_CENTER | HDF_RIGHT);
+    hdi.fmt |= [&]() {
+        if (column.m_alignment == ALIGN_RIGHT)
+            return HDF_RIGHT;
+
+        if (column.m_alignment == ALIGN_CENTRE)
+            return HDF_CENTER;
+
+        return HDF_LEFT;
+    }();
+
+    if (mmh::is_wine()) {
+        const auto text = mmh::to_utf16(column.m_title.c_str());
+        hdi.mask |= HDI_TEXT;
+        hdi.fmt |= HDF_STRING;
+        hdi.pszText = const_cast<LPWSTR>(text.c_str());
+        Header_SetItem(m_wnd_header, header_item_index, &hdi);
+    } else {
+        Header_SetItem(m_wnd_header, header_item_index, &hdi);
+    }
+}
+
 } // namespace uih
