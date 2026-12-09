@@ -736,9 +736,13 @@ LRESULT ListView::on_message(HWND wnd, UINT msg, WPARAM wp, LPARAM lp)
         m_inline_edit_prevent_kill = false;
         return 0;
     case WM_CONTEXTMENU: {
-        POINT pt = {GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
+        POINT pt{GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
         const auto from_keyboard = pt.x == -1 && pt.y == -1;
+
         if (get_wnd() == (HWND)wp) {
+            if (DefWindowProc(wnd, WM_NCHITTEST, 0, lp) != HTCLIENT)
+                break;
+
             POINT screen_pt{};
 
             if (from_keyboard) {
