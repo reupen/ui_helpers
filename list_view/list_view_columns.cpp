@@ -157,4 +157,17 @@ void ListView::update_column_sizes()
     }
 }
 
+std::tuple<int, int> ListView::get_column_viewport_left_and_right(size_t index) const
+{
+    assert(index < m_columns.size());
+
+    const auto column_left = std::accumulate(m_columns.begin(), m_columns.begin() + index, 0,
+                                 [](auto&& value, auto&& column) { return value + column.m_display_size; })
+        + get_total_indentation() - m_horizontal_scroll_position;
+
+    const auto column_right = column_left + m_columns[index].m_display_size;
+
+    return {column_left, column_right};
+}
+
 } // namespace uih

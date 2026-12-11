@@ -562,20 +562,22 @@ void ListView::invalidate_items(const pfc::bit_array& mask)
 
 void ListView::invalidate_column(size_t index) const
 {
+    if (!m_initialised)
+        return;
+
     assert(index < m_columns.size());
 
     if (index >= m_columns.size())
         return;
 
-    const auto column_left = std::accumulate(m_columns.begin(), m_columns.begin() + index, 0,
-                                 [](auto&& value, auto&& column) { return value + column.m_display_size; })
-        + get_total_indentation() - m_horizontal_scroll_position;
-
-    const auto column_right = column_left + m_columns[index].m_display_size;
+    const auto [column_left, column_right] = get_column_viewport_left_and_right(index);
 
     const auto items_rect = get_items_rect();
-    RECT invalidate_rect = {column_left, items_rect.top, column_right, items_rect.bottom};
-    RedrawWindow(get_wnd(), &invalidate_rect, nullptr, RDW_INVALIDATE);
+    RECT invalidate_rect = {std::max(column_left, static_cast<int>(items_rect.left)), items_rect.top,
+        std::min(column_right, static_cast<int>(items_rect.right)), items_rect.bottom};
+
+    if (!wil::rect_is_empty(invalidate_rect))
+        RedrawWindow(get_wnd(), &invalidate_rect, nullptr, RDW_INVALIDATE);
 
     if (m_wnd_header) {
         const auto header_column_index = m_have_indent_column ? index + 1 : index;
@@ -583,6 +585,25 @@ void ListView::invalidate_column(size_t index) const
         Header_GetItemRect(m_wnd_header, header_column_index, &header_item_rect);
         RedrawWindow(m_wnd_header, &header_item_rect, nullptr, RDW_INVALIDATE);
     }
+}
+
+void ListView::invalidate_cell(size_t item_index, size_t column_index) const
+{
+    if (!m_initialised)
+        return;
+
+    if (item_index >= m_items.size() || column_index >= m_columns.size())
+        return;
+
+    const auto [column_left, column_right] = get_column_viewport_left_and_right(column_index);
+
+    const auto items_rect = get_items_rect();
+    const RECT items_invalidate_rect{column_left, get_item_position(item_index) - m_scroll_position + items_rect.top,
+        column_right, get_item_position_bottom(item_index) - m_scroll_position + items_rect.top};
+
+    RECT visible_invalidate_rect{};
+    if (IntersectRect(&visible_invalidate_rect, &items_rect, &items_invalidate_rect))
+        RedrawWindow(get_wnd(), &visible_invalidate_rect, nullptr, RDW_INVALIDATE);
 }
 
 void ListView::set_are_group_headers_sticky(bool value)

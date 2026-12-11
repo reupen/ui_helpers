@@ -431,6 +431,7 @@ public:
 
     void invalidate_items(const pfc::bit_array& mask);
     void invalidate_column(size_t index) const;
+    void invalidate_cell(size_t item_index, size_t column_index) const;
 
     RECT get_item_group_info_area_render_rect(
         size_t index, const std::optional<RECT>& items_rect = {}, std::optional<int> scroll_position = {});
@@ -501,6 +502,8 @@ public:
         m_items.clear();
         PostMessage(get_wnd(), MSG_KILL_INLINE_EDIT, 0, 0);
     }
+
+    [[nodiscard]] std::tuple<int, int> get_column_viewport_left_and_right(size_t index) const;
 
     [[nodiscard]] int get_item_group_header_total_height(size_t index) const
     {
