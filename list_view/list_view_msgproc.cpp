@@ -740,7 +740,7 @@ LRESULT ListView::on_message(HWND wnd, UINT msg, WPARAM wp, LPARAM lp)
         const auto from_keyboard = pt.x == -1 && pt.y == -1;
 
         if (get_wnd() == (HWND)wp) {
-            if (DefWindowProc(wnd, WM_NCHITTEST, 0, lp) != HTCLIENT)
+            if (!from_keyboard && DefWindowProc(wnd, WM_NCHITTEST, 0, lp) != HTCLIENT)
                 break;
 
             POINT screen_pt{};
